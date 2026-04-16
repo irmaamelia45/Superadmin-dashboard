@@ -1,0 +1,428 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: 'Poppins', sans-serif;
+  --font-serif: 'Poppins', sans-serif;
+
+  --color-primary-50: #eff1f7;
+  --color-primary-100: #d9deea;
+  --color-primary-200: #b3bdd6;
+  --color-primary-300: #8c9dc1;
+  --color-primary-400: #667cac;
+  --color-primary-500: #405b97;
+  --color-primary-600: #2f497f;
+  --color-primary-700: #243a66;
+  --color-primary-800: #192a4d;
+  --color-primary-900: #10214b;
+
+  --color-secondary-50: #f8f2e6;
+  --color-secondary-100: #f1e5cc;
+  --color-secondary-200: #e5d2a6;
+  --color-secondary-300: #d9bf7f;
+  --color-secondary-400: #d0ad63;
+  --color-secondary-500: #d7bd88;
+  --color-secondary-600: #bfa56f;
+  --color-secondary-700: #9f875a;
+  --color-secondary-800: #7b6a47;
+  --color-secondary-900: #5a4d35;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    color: #10214b;
+    background-color: #fdfbf6;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-serif);
+    color: #10214b;
+  }
+
+  h1 {
+    font-size: 28px;
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  h3 {
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  h4 {
+    font-size: 20px;
+    line-height: 1.3;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      font-size: 18px;
+    }
+
+    h1 {
+      font-size: 40px;
+    }
+
+    h2 {
+      font-size: 30px;
+    }
+
+    h3 {
+      font-size: 22px;
+    }
+  }
+
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@layer components {
+  .container-custom {
+    @apply container mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn-primary {
+    @apply bg-primary-700 text-white transition-colors duration-300 hover:bg-primary-800;
+  }
+
+  .btn-outline-secondary {
+    @apply border border-secondary-300 text-primary-800 transition-colors duration-300 hover:bg-secondary-50;
+  }
+
+  .admin-ui [data-ui='card'] {
+    border-radius: 0.95rem !important;
+    border-color: #d9dde5 !important;
+    box-shadow: 0 10px 18px -20px rgba(15, 23, 42, 0.35) !important;
+    transition:
+      transform 220ms ease,
+      box-shadow 220ms ease,
+      border-color 220ms ease !important;
+  }
+
+  .admin-ui [data-ui='card']:hover {
+    transform: translateY(-1px);
+    border-color: #cfd5df !important;
+    box-shadow: 0 16px 28px -24px rgba(15, 23, 42, 0.45) !important;
+  }
+
+  .admin-ui .admin-stat-card {
+    --admin-stat-icon-fg: #243a66;
+    border-radius: 0.72rem;
+    border: 1px solid #dfe3eb;
+    background: #ffffff;
+    padding: 0.95rem 1rem;
+    min-height: 6.8rem;
+    box-shadow: none;
+    transition:
+      transform 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .admin-ui .admin-stat-card:hover {
+    border-color: #cfd6e3;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .admin-ui .admin-stat-head {
+    display: flex;
+    align-items: stretch;
+    min-height: 100%;
+  }
+
+  .admin-ui .admin-stat-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-ui .admin-stat-meta {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+  }
+
+  .admin-ui .admin-stat-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #667489;
+  }
+
+  .admin-ui .admin-stat-value {
+    margin-top: 0.35rem;
+    font-size: clamp(1.45rem, 2.2vw, 1.8rem);
+    line-height: 1;
+    font-weight: 700;
+    color: #1f3f78;
+    font-family: var(--font-serif);
+  }
+
+  .admin-ui .admin-stat-desc {
+    margin-top: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .admin-ui .admin-stat-icon {
+    color: var(--admin-stat-icon-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .admin-ui .admin-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-ui table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    background: #ffffff;
+  }
+
+  .admin-ui table thead th {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: #ffffff !important;
+    border-bottom: 1px solid #20345f;
+    background: #243a66 !important;
+  }
+
+  .admin-ui table thead th:first-child {
+    border-top-left-radius: 0.75rem;
+  }
+
+  .admin-ui table thead th:last-child {
+    border-top-right-radius: 0.75rem;
+  }
+
+  .admin-ui table tbody td {
+    border-bottom: 1px solid #e5eaf3;
+    color: #334155;
+  }
+
+  .admin-ui table tbody tr:hover td {
+    background: #f6f9ff;
+  }
+
+  .admin-ui table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .admin-ui .admin-account-table-wrap {
+    border: 1px solid #d8dee8;
+    border-radius: 1.1rem;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .admin-ui .admin-account-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .admin-ui .admin-account-table thead th.admin-account-th {
+    background: #243f73 !important;
+    color: #ffffff !important;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 0.88rem !important;
+    font-weight: 600;
+    padding: 0.95rem 1.4rem;
+    border-right: 1px solid #355183;
+    border-bottom: none;
+  }
+
+  .admin-ui .admin-account-table thead th.admin-account-th:first-child {
+    border-top-left-radius: 1.05rem;
+  }
+
+  .admin-ui .admin-account-table thead th.admin-account-th:last-child {
+    border-top-right-radius: 1.05rem;
+    border-right: none;
+  }
+
+  .admin-ui .admin-account-table tbody td.admin-account-td {
+    padding: 1.05rem 1.4rem;
+    border-bottom: 1px solid #e8edf5;
+    font-size: 0.92rem;
+    color: #5b667a;
+    background: #ffffff;
+    vertical-align: middle;
+  }
+
+  .admin-ui .admin-account-table tbody td.admin-account-name {
+    font-weight: 600;
+    color: #29354a;
+  }
+
+  .admin-ui .admin-account-table tbody tr:hover td.admin-account-td {
+    background: #ffffff;
+  }
+
+  .admin-ui .admin-account-table tbody tr:last-child td.admin-account-td {
+    border-bottom: none;
+  }
+
+  .admin-ui .admin-account-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #6b7280;
+    font-size: 0.88rem;
+  }
+
+  .admin-ui .admin-account-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.55rem;
+    white-space: nowrap;
+  }
+
+  .admin-ui .admin-account-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.72rem;
+    border: 1px solid;
+    padding: 0.24rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .admin-ui .admin-account-status-active {
+    border-color: #c5eed9;
+    background: #ebfaf2;
+    color: #158a53;
+  }
+
+  .admin-ui .admin-account-status-inactive {
+    border-color: #f4c9cf;
+    background: #fff1f3;
+    color: #c23744;
+  }
+
+  .admin-ui .admin-account-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    white-space: nowrap;
+    border-radius: 0.75rem;
+    border: 1px solid;
+    padding: 0.38rem 0.72rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.15;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .admin-ui .admin-account-btn-success {
+    border-color: #bde8d2;
+    background: #f0fbf5;
+    color: #16824f;
+  }
+
+  .admin-ui .admin-account-btn-success:hover {
+    background: #e4f8ed;
+  }
+
+  .admin-ui .admin-account-btn-warning {
+    border-color: #f4deb0;
+    background: #fff9eb;
+    color: #bb7a16;
+  }
+
+  .admin-ui .admin-account-btn-warning:hover {
+    background: #fff2d8;
+  }
+
+  .admin-ui .admin-account-btn-danger {
+    border-color: #f5c8ce;
+    background: #fff3f5;
+    color: #dd2f3f;
+  }
+
+  .admin-ui .admin-account-btn-danger:hover {
+    background: #ffe6ea;
+  }
+
+  @media (max-width: 768px) {
+    .admin-ui .admin-account-table thead th.admin-account-th {
+      font-size: 0.74rem !important;
+      padding: 0.75rem 0.8rem;
+    }
+
+    .admin-ui .admin-account-table tbody td.admin-account-td {
+      font-size: 0.8rem;
+      padding: 0.78rem 0.8rem;
+    }
+
+    .admin-ui .admin-account-btn {
+      font-size: 0.72rem;
+      padding: 0.34rem 0.56rem;
+    }
+
+    .admin-ui .admin-account-status {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.45rem;
+    }
+  }
+
+  .admin-ui .recharts-layer,
+  .admin-ui .recharts-text,
+  .admin-ui .recharts-legend-item-text,
+  .admin-ui .recharts-tooltip-wrapper,
+  .admin-ui .recharts-default-tooltip {
+    font-family: var(--font-sans);
+  }
+}
