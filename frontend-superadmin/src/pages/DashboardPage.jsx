@@ -10,7 +10,6 @@ import {
   LineChart,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -971,11 +970,89 @@ const parseUnitHousingData = (raw) => {
 
 const toArray = (raw) => (Array.isArray(raw) ? raw : [])
 
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return window.matchMedia(query).matches
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+
+    const media = window.matchMedia(query)
+    const handleChange = () => setMatches(media.matches)
+
+    handleChange()
+    media.addEventListener('change', handleChange)
+
+    return () => media.removeEventListener('change', handleChange)
+  }, [query])
+
+  return matches
+}
+
+function useElementSize() {
+  const ref = useRef(null)
+  const [size, setSize] = useState({ width: 0, height: 0 })
+
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return undefined
+
+    const updateSize = () => {
+      const rect = node.getBoundingClientRect()
+      setSize({
+        width: Math.floor(rect.width),
+        height: Math.floor(rect.height),
+      })
+    }
+
+    updateSize()
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateSize)
+      return () => window.removeEventListener('resize', updateSize)
+    }
+
+    const observer = new ResizeObserver(updateSize)
+    observer.observe(node)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return [ref, size]
+}
+
+function PieChartFrame({ children, className }) {
+  const [frameRef, frameSize] = useElementSize()
+  const chartSize = Math.max(120, Math.min(frameSize.width, frameSize.height || frameSize.width))
+
+  return (
+    <div ref={frameRef} className={className}>
+      {frameSize.width > 0 ? (
+        <PieChart width={chartSize} height={chartSize} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+          {children}
+        </PieChart>
+      ) : null}
+    </div>
+  )
+}
+
+function ChartFrame({ children, className }) {
+  const [frameRef, frameSize] = useElementSize()
+
+  return (
+    <div ref={frameRef} className={className}>
+      {frameSize.width > 0 && frameSize.height > 0 ? children(frameSize) : null}
+    </div>
+  )
+}
+
 function SectionTitle({ title, description }) {
   return (
-    <div className="mb-4">
-      <h3 className="font-serif font-semibold leading-tight text-primary-900">{title}</h3>
-      {description ? <p className="mt-1 text-sm text-slate-500 sm:text-base">{description}</p> : null}
+    <div className="mb-4 sm:mb-5">
+      <h3 className="font-serif text-lg font-semibold leading-tight text-primary-900 sm:text-xl lg:text-[22px]">{title}</h3>
+      {description ? <p className="mt-1 max-w-3xl text-[13px] leading-6 text-slate-500 sm:text-sm lg:text-base">{description}</p> : null}
     </div>
   )
 }
@@ -990,6 +1067,20 @@ export default function DashboardPage() {
   const [isHousingFilterOpen, setIsHousingFilterOpen] = useState(false)
   const bookingFilterRef = useRef(null)
   const housingFilterRef = useRef(null)
+  const isMobileChart = useMediaQuery('(max-width: 640px)')
+  const marketingPie = isMobileChart
+    ? { inner: 42, outer: 60, labelFont: 10, valueFont: 24, strokeWidth: 1 }
+    : { inner: 78, outer: 108, labelFont: 15, valueFont: 44, strokeWidth: 2 }
+  const internalPie = isMobileChart
+    ? { inner: 40, outer: 58, labelFont: 10, valueFont: 23, strokeWidth: 1 }
+    : { inner: 76, outer: 106, labelFont: 14, valueFont: 36, strokeWidth: 2 }
+  const chartTickFont = isMobileChart ? 10 : 12
+  const salesChartMargin = isMobileChart
+    ? { top: 8, right: 4, left: -22, bottom: 0 }
+    : { top: 4, right: 10, left: 0, bottom: 0 }
+  const trendChartMargin = isMobileChart
+    ? { top: 8, right: 4, left: -24, bottom: 0 }
+    : { top: 8, right: 10, left: -12, bottom: 0 }
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -1325,28 +1416,28 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div data-ui="card" className="rounded-2xl border bg-white p-8 text-center text-slate-600">
+      <div data-ui="card" className="rounded-2xl border bg-white p-5 text-center text-sm text-slate-600 sm:p-8 sm:text-base">
         Memuat statistik superadmin...
       </div>
     )
   }
 
   return (
-    <div className="admin-ui space-y-6">
-      <section className="px-1 pt-1" id="dashboard-overview">
-        <h1 className="font-serif font-bold leading-tight text-primary-900">Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-500 sm:text-base">Ringkasan performa sistem pemasaran perumahan.</p>
+    <div className="admin-ui w-full min-w-0 max-w-full space-y-4 overflow-x-hidden sm:space-y-6">
+      <section className="min-w-0 px-0 pt-1 sm:px-1" id="dashboard-overview">
+        <h1 className="font-serif text-2xl font-bold leading-tight text-primary-900 sm:text-3xl lg:text-[34px]">Dashboard</h1>
+        <p className="mt-1 text-[13px] leading-6 text-slate-500 sm:text-sm lg:text-base">Ringkasan performa sistem pemasaran perumahan.</p>
       </section>
 
       {error ? (
-        <div data-ui="card" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div data-ui="card" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] leading-6 text-rose-700 sm:text-sm">
           {error}
         </div>
       ) : null}
 
-      <section data-ui="card" className="rounded-2xl border bg-white p-5" id="ringkasan-cepat">
+      <section data-ui="card" className="min-w-0 max-w-full rounded-2xl border bg-white p-4 sm:p-5" id="ringkasan-cepat">
         <SectionTitle title="Ringkasan Cepat" description="Gabungan KPI lintas sistem pemasaran dan internal." />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:gap-4">
           <StatCard
             title="Total Booking"
             value={payload.combined.total_booking}
@@ -1392,9 +1483,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section data-ui="card" className="rounded-2xl border bg-white p-5" id="statistik-pemasaran">
+      <section data-ui="card" className="min-w-0 max-w-full rounded-2xl border bg-white p-4 sm:p-5" id="statistik-pemasaran">
         <SectionTitle title="Statistik Pemasaran" description="Insight performa penjualan dan booking dari Repo 1." />
-        <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4">
           <StatCard
             title="Perumahan Subsidi"
             value={payload.marketing.total_perumahan_subsidi}
@@ -1425,22 +1516,22 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          <div data-ui="card" className="order-3 rounded-2xl border p-4 xl:col-span-2">
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+          <div data-ui="card" className="order-3 min-w-0 max-w-full overflow-hidden rounded-2xl border p-3.5 sm:p-4 xl:col-span-2">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
               <div>
-                <h4 className="font-serif font-semibold text-primary-900">Data Penjualan</h4>
-                <p className="text-sm font-medium text-slate-500">Booking per kategori (2026)</p>
+                <h4 className="font-serif text-base font-semibold text-primary-900 sm:text-lg">Data Penjualan</h4>
+                <p className="text-[13px] font-medium leading-6 text-slate-500 sm:text-sm">Booking per kategori (2026)</p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4">
                 {SALES_SERIES.map((series) => (
                   <div key={series.key} className="inline-flex items-center gap-2">
                     <span
                       className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
                       style={{ borderColor: series.color, backgroundColor: `${series.color}1f` }}
                     />
-                    <span className="text-[14px] font-semibold" style={{ color: series.color }}>
+                    <span className="text-xs font-semibold sm:text-[14px]" style={{ color: series.color }}>
                       {series.label}
                     </span>
                   </div>
@@ -1448,65 +1539,76 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={marketingMonthlySales} barGap={8} barCategoryGap={24}>
-                  <CartesianGrid strokeDasharray="3 5" stroke="#e9edf4" vertical={false} />
-                  <XAxis
-                    dataKey="bulan"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#6b7280', fontSize: 13, fontWeight: 500 }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#94a3b8', fontSize: 13, fontWeight: 500 }}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
-                    contentStyle={{
-                      borderRadius: '0.75rem',
-                      border: '1px solid #dce2ec',
-                      boxShadow: '0 12px 26px -18px rgba(15,23,42,0.5)',
-                    }}
-                  />
-                  <Bar dataKey="komersil" name="Komersil" fill="#14b88a" radius={[8, 8, 0, 0]} barSize={16} />
-                  <Bar dataKey="subsidi" name="Subsidi" fill="#3a5798" radius={[8, 8, 0, 0]} barSize={16} />
-                  <Bar dataKey="townhouse" name="Townhouse" fill="#f4a300" radius={[8, 8, 0, 0]} barSize={16} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="min-w-0 max-w-full overflow-hidden pb-2">
+              <ChartFrame className="h-64 w-full min-w-0 max-w-full sm:h-80">
+                {({ width, height }) => (
+                  <BarChart
+                    width={width}
+                    height={height}
+                    data={marketingMonthlySales}
+                    barGap={isMobileChart ? 3 : 8}
+                    barCategoryGap={isMobileChart ? 8 : 24}
+                    margin={salesChartMargin}
+                  >
+                    <CartesianGrid strokeDasharray="3 5" stroke="#e9edf4" vertical={false} />
+                    <XAxis
+                      dataKey="bulan"
+                      interval={isMobileChart ? 1 : 0}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: '#6b7280', fontSize: chartTickFont, fontWeight: 500 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      width={isMobileChart ? 28 : 40}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: '#94a3b8', fontSize: chartTickFont, fontWeight: 500 }}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
+                      contentStyle={{
+                        borderRadius: '0.75rem',
+                        border: '1px solid #dce2ec',
+                        boxShadow: '0 12px 26px -18px rgba(15,23,42,0.5)',
+                      }}
+                    />
+                    <Bar dataKey="komersil" name="Komersil" fill="#14b88a" radius={[8, 8, 0, 0]} barSize={isMobileChart ? 5 : 16} />
+                    <Bar dataKey="subsidi" name="Subsidi" fill="#3a5798" radius={[8, 8, 0, 0]} barSize={isMobileChart ? 5 : 16} />
+                    <Bar dataKey="townhouse" name="Townhouse" fill="#f4a300" radius={[8, 8, 0, 0]} barSize={isMobileChart ? 5 : 16} />
+                  </BarChart>
+                )}
+              </ChartFrame>
             </div>
           </div>
 
-          <div data-ui="card" className="order-2 rounded-2xl border p-4">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h4 className="font-serif font-semibold text-primary-900">
+          <div data-ui="card" className="order-2 min-w-0 rounded-2xl border p-3 sm:p-4">
+            <div className="mb-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h4 className="font-serif text-base font-semibold text-primary-900 sm:text-lg">
                 Booking Berdasarkan Status
               </h4>
-              <div className="relative w-[260px] shrink-0" ref={bookingFilterRef}>
+              <div className="relative min-w-0 max-w-full sm:w-[260px] sm:shrink-0" ref={bookingFilterRef}>
                 <button
                   type="button"
                   onClick={() => {
                     setIsBookingFilterOpen((prev) => !prev)
                     setIsHousingFilterOpen(false)
                   }}
-                  className="flex h-11 w-full items-center justify-between rounded-full border border-[#9aabd0] bg-white px-4 text-left"
+                  className="flex h-9 w-full max-w-full items-center justify-between rounded-full border border-[#c1cce1] bg-white px-3 text-left sm:h-11 sm:border-[#9aabd0] sm:px-4"
                 >
-                  <span className="inline-flex items-center gap-2 text-primary-900">
-                    <FilterIcon className="h-3.5 w-3.5 text-slate-500" />
-                    <span className="text-sm">{selectedBookingOption?.name ?? 'All'}</span>
+                  <span className="inline-flex min-w-0 items-center gap-2 text-primary-900">
+                    <FilterIcon className="h-3 w-3 shrink-0 text-slate-500 sm:h-3.5 sm:w-3.5" />
+                    <span className="truncate text-[13px] sm:text-sm">{selectedBookingOption?.name ?? 'All'}</span>
                   </span>
                   <ChevronDownIcon
-                    className={`h-4 w-4 text-slate-500 transition-transform ${isBookingFilterOpen ? 'rotate-180' : ''}`}
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isBookingFilterOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
 
                 {isBookingFilterOpen ? (
-                  <div className="absolute right-0 top-full z-20 mt-2 w-[260px] rounded-2xl border border-[#dfe5f0] bg-white p-3 shadow-[0_18px_34px_-24px_rgba(15,23,42,0.55)]">
+                  <div className="absolute left-0 top-full z-20 mt-2 w-full rounded-2xl border border-[#dfe5f0] bg-white p-3 shadow-[0_18px_34px_-24px_rgba(15,23,42,0.55)] sm:left-auto sm:right-0 sm:w-[260px]">
                     <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Perumahan</p>
-                    <div className="mt-2 space-y-1">
+                    <div className="mt-2 max-h-[260px] space-y-1 overflow-y-auto sm:max-h-[340px]">
                       {bookingFilterOptions.map((option) => {
                         const isActive = selectedBookingFilter === option.key
                         return (
@@ -1521,7 +1623,7 @@ export default function DashboardPage() {
                               isActive ? 'bg-[#f2f5fb] text-primary-900' : 'text-slate-700 hover:bg-[#f8fafc]'
                             }`}
                           >
-                            <span>{option.name}</span>
+                            <span className="min-w-0 truncate">{option.name}</span>
                             {isActive ? <CheckIcon className="h-4 w-4 text-primary-900" /> : null}
                           </button>
                         )
@@ -1531,15 +1633,15 @@ export default function DashboardPage() {
                 ) : null}
               </div>
             </div>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
+            <PieChartFrame className="mx-auto flex h-[188px] w-full max-w-[188px] items-center justify-center overflow-hidden min-[380px]:h-[210px] min-[380px]:max-w-[210px] sm:h-[288px] sm:max-w-[288px]">
                   <Pie
                     data={[{ name: 'Latar', value: 1 }]}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={78}
-                    outerRadius={108}
+                    innerRadius={marketingPie.inner}
+                    outerRadius={marketingPie.outer}
+                    cx="50%"
+                    cy="50%"
                     fill="#eef2f7"
                     stroke="none"
                     isAnimationActive={false}
@@ -1548,61 +1650,61 @@ export default function DashboardPage() {
                     data={bookingChartData}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={78}
-                    outerRadius={108}
+                    innerRadius={marketingPie.inner}
+                    outerRadius={marketingPie.outer}
+                    cx="50%"
+                    cy="50%"
                     paddingAngle={2}
                     cornerRadius={8}
                     stroke="#ffffff"
-                    strokeWidth={2}
+                    strokeWidth={marketingPie.strokeWidth}
                   >
                     {bookingChartData.map((entry, index) => (
                       <Cell key={entry.name} fill={entry.color ?? PIE_COLORS[index % PIE_COLORS.length]} />
                     ))}
                   </Pie>
-                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize="15" fontWeight="600">
+                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize={marketingPie.labelFont} fontWeight="600">
                     Total Booking
                   </text>
-                  <text x="50%" y="61%" textAnchor="middle" fill="#10214b" fontSize="44" fontWeight="700">
+                  <text x="50%" y="61%" textAnchor="middle" fill="#10214b" fontSize={marketingPie.valueFont} fontWeight="700">
                     {totalBookingByStatus}
                   </text>
                   <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            </PieChartFrame>
+            <div className="mt-2 grid w-full max-w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-5">
               {bookingChartData.map((status) => (
-                <div key={status.key} className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-600">
+                <div key={status.key} className="inline-flex min-w-0 items-center gap-2 text-[11px] font-semibold text-slate-600 sm:text-[13px]">
                   <span
-                    className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
+                    className="inline-flex h-3 w-3 shrink-0 rounded-[2px] border-2 sm:h-3.5 sm:w-3.5"
                     style={{ borderColor: status.color, backgroundColor: `${status.color}1f` }}
                   />
-                  <span>{status.name}</span>
+                  <span className="min-w-0 truncate">{status.name}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div data-ui="card" className="order-1 rounded-2xl border p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h4 className="font-serif font-semibold text-primary-900">
+          <div data-ui="card" className="order-1 min-w-0 rounded-2xl border p-3 sm:p-4">
+            <div className="mb-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h4 className="font-serif text-base font-semibold text-primary-900 sm:text-lg">
                 Status Properti
               </h4>
 
-              <div className="relative w-full max-w-[260px]" ref={housingFilterRef}>
+              <div className="relative min-w-0 max-w-full sm:w-[260px]" ref={housingFilterRef}>
                 <button
                   type="button"
                   onClick={() => setIsHousingFilterOpen((prev) => !prev)}
-                  className="flex h-11 w-full items-center justify-between rounded-full border border-[#9aabd0] bg-white px-4 text-left"
+                  className="flex h-9 w-full max-w-full items-center justify-between rounded-full border border-[#c1cce1] bg-white px-3 text-left sm:h-11 sm:border-[#9aabd0] sm:px-4"
                 >
-                  <span className="inline-flex items-center gap-2 text-primary-900">
-                    <FilterIcon className="h-3.5 w-3.5 text-slate-500" />
-                    <span className="text-sm">{selectedHousingLabel}</span>
+                  <span className="inline-flex min-w-0 items-center gap-2 text-primary-900">
+                    <FilterIcon className="h-3 w-3 shrink-0 text-slate-500 sm:h-3.5 sm:w-3.5" />
+                    <span className="truncate text-[13px] sm:text-sm">{selectedHousingLabel}</span>
                   </span>
-                  <ChevronDownIcon className={`h-4 w-4 text-slate-500 transition-transform ${isHousingFilterOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDownIcon className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isHousingFilterOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {isHousingFilterOpen ? (
-                  <div className="absolute right-0 top-full z-20 mt-2 w-[280px] rounded-2xl border border-[#dfe5f0] bg-white p-3 shadow-[0_18px_34px_-24px_rgba(15,23,42,0.55)]">
+                  <div className="absolute left-0 top-full z-20 mt-2 w-full rounded-2xl border border-[#dfe5f0] bg-white p-3 shadow-[0_18px_34px_-24px_rgba(15,23,42,0.55)] sm:left-auto sm:right-0 sm:w-[280px]">
                     <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Kategori</p>
 
                     <button
@@ -1621,7 +1723,7 @@ export default function DashboardPage() {
 
                     <div className="my-2 h-px bg-[#e7ebf3]" />
 
-                    <div className="max-h-[340px] space-y-3 overflow-y-auto pr-1">
+                    <div className="max-h-[260px] space-y-3 overflow-y-auto pr-1 sm:max-h-[340px]">
                       {parsedHousing.groups.map((group) =>
                         group.items.length > 0 ? (
                           <div key={group.key}>
@@ -1643,7 +1745,7 @@ export default function DashboardPage() {
                                       isActive ? 'bg-[#f2f5fb] text-primary-900' : 'text-slate-700 hover:bg-[#f8fafc]'
                                     }`}
                                   >
-                                    <span className="text-sm font-semibold">{housing.name}</span>
+                                    <span className="min-w-0 truncate text-sm font-semibold">{housing.name}</span>
                                     {isActive ? <CheckIcon className="h-4 w-4 text-primary-900" /> : null}
                                   </button>
                                 )
@@ -1658,15 +1760,15 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
+            <PieChartFrame className="mx-auto flex h-[188px] w-full max-w-[188px] items-center justify-center overflow-hidden min-[380px]:h-[210px] min-[380px]:max-w-[210px] sm:h-[288px] sm:max-w-[288px]">
                   <Pie
                     data={[{ name: 'Latar', value: 1 }]}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={78}
-                    outerRadius={108}
+                    innerRadius={marketingPie.inner}
+                    outerRadius={marketingPie.outer}
+                    cx="50%"
+                    cy="50%"
                     fill="#eef2f7"
                     stroke="none"
                     isAnimationActive={false}
@@ -1675,36 +1777,36 @@ export default function DashboardPage() {
                     data={housingData}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={78}
-                    outerRadius={108}
+                    innerRadius={marketingPie.inner}
+                    outerRadius={marketingPie.outer}
+                    cx="50%"
+                    cy="50%"
                     paddingAngle={2}
                     cornerRadius={8}
                     stroke="#ffffff"
-                    strokeWidth={2}
+                    strokeWidth={marketingPie.strokeWidth}
                   >
                     {housingData.map((entry, index) => (
                       <Cell key={entry.name} fill={entry.color ?? PIE_COLORS[index % PIE_COLORS.length]} />
                     ))}
                   </Pie>
-                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize="15" fontWeight="600">
+                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize={marketingPie.labelFont} fontWeight="600">
                     Total Unit
                   </text>
-                  <text x="50%" y="61%" textAnchor="middle" fill="#10214b" fontSize="44" fontWeight="700">
+                  <text x="50%" y="61%" textAnchor="middle" fill="#10214b" fontSize={marketingPie.valueFont} fontWeight="700">
                     {housingTotalUnits}
                   </text>
                   <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            </PieChartFrame>
 
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <div className="mt-2 grid w-full max-w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-6">
               {housingData.map((status) => (
-                <div key={status.key} className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-600">
+                <div key={status.key} className="inline-flex min-w-0 items-center gap-2 text-[11px] font-semibold text-slate-600 sm:text-[13px]">
                   <span
-                    className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
+                    className="inline-flex h-3 w-3 shrink-0 rounded-[2px] border-2 sm:h-3.5 sm:w-3.5"
                     style={{ borderColor: status.color, backgroundColor: `${status.color}1f` }}
                   />
-                  <span>{status.name}</span>
+                  <span className="min-w-0 truncate">{status.name}</span>
                 </div>
               ))}
             </div>
@@ -1712,7 +1814,11 @@ export default function DashboardPage() {
         </div>
       </section>
 
+<<<<<<< HEAD
       <section data-ui="card" className="rounded-2xl border bg-white p-5" id="statistik-internal">
+=======
+      <section data-ui="card" className="min-w-0 max-w-full rounded-2xl border bg-white p-4 sm:p-5" id="statistik-internal">
+>>>>>>> e296fc71bdfd1fd29d6d0f8fa987d875e0b84915
         <SectionTitle
           title="Statistik Internal"
           description={
@@ -1721,7 +1827,11 @@ export default function DashboardPage() {
               : 'Ringkasan produktivitas tugas dan progres proyek internal. Saat mode test single-backend aktif, bagian ini memakai fallback placeholder.'
           }
         />
+<<<<<<< HEAD
         <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+=======
+        <div className="mb-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 2xl:gap-4">
+>>>>>>> e296fc71bdfd1fd29d6d0f8fa987d875e0b84915
           <StatCard
             title="Total Tugas"
             value={totalInternalTasks}
@@ -1787,18 +1897,18 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          <div data-ui="card" className="rounded-2xl border p-4">
-            <h4 className="mb-3 font-serif font-semibold text-primary-900">Total Proyek Berdasarkan Status</h4>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+          <div data-ui="card" className="min-w-0 rounded-2xl border p-3 sm:p-4">
+            <h4 className="mb-3 font-serif text-base font-semibold text-primary-900 sm:text-lg">Total Proyek Berdasarkan Status</h4>
+            <PieChartFrame className="mx-auto flex h-[184px] w-full max-w-[184px] items-center justify-center overflow-hidden min-[380px]:h-[204px] min-[380px]:max-w-[204px] sm:h-[256px] sm:max-w-[256px]">
                   <Pie
                     data={[{ name: 'Latar', value: 1 }]}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={76}
-                    outerRadius={106}
+                    innerRadius={internalPie.inner}
+                    outerRadius={internalPie.outer}
+                    cx="50%"
+                    cy="50%"
                     fill="#eef2f7"
                     stroke="none"
                     isAnimationActive={false}
@@ -1808,53 +1918,53 @@ export default function DashboardPage() {
                       data={internalProjectStatusSegments}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={76}
-                      outerRadius={106}
+                      innerRadius={internalPie.inner}
+                      outerRadius={internalPie.outer}
+                      cx="50%"
+                      cy="50%"
                       paddingAngle={2}
                       cornerRadius={8}
                       stroke="#ffffff"
-                      strokeWidth={2}
+                      strokeWidth={internalPie.strokeWidth}
                     >
                       {internalProjectStatusSegments.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
                   ) : null}
-                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize="14" fontWeight="600">
+                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize={internalPie.labelFont} fontWeight="600">
                     Total Proyek
                   </text>
-                  <text x="50%" y="60%" textAnchor="middle" fill="#10214b" fontSize="36" fontWeight="700">
+                  <text x="50%" y="60%" textAnchor="middle" fill="#10214b" fontSize={internalPie.valueFont} fontWeight="700">
                     {internalProjectTotalDisplay}
                   </text>
                   <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            </PieChartFrame>
+            <div className="mt-2 grid w-full max-w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-5">
               {internalProjectStatusData.map((status) => (
-                <div key={status.key} className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-600">
+                <div key={status.key} className="inline-flex min-w-0 items-center gap-2 text-[11px] font-semibold text-slate-600 sm:text-[13px]">
                   <span
-                    className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
+                    className="inline-flex h-3 w-3 shrink-0 rounded-[2px] border-2 sm:h-3.5 sm:w-3.5"
                     style={{ borderColor: status.color, backgroundColor: `${status.color}1f` }}
                   />
-                  <span>{status.name}</span>
+                  <span className="min-w-0 truncate">{status.name}</span>
                   <span className="text-slate-500">({status.value})</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div data-ui="card" className="rounded-2xl border p-4">
-            <h4 className="mb-3 font-serif font-semibold text-primary-900">Distribusi Proyek Berdasarkan Status</h4>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
+          <div data-ui="card" className="min-w-0 rounded-2xl border p-3 sm:p-4">
+            <h4 className="mb-3 font-serif text-base font-semibold text-primary-900 sm:text-lg">Distribusi Proyek Berdasarkan Status</h4>
+            <PieChartFrame className="mx-auto flex h-[184px] w-full max-w-[184px] items-center justify-center overflow-hidden min-[380px]:h-[204px] min-[380px]:max-w-[204px] sm:h-[256px] sm:max-w-[256px]">
                   <Pie
                     data={[{ name: 'Latar', value: 1 }]}
                     dataKey="value"
                     nameKey="name"
-                    innerRadius={76}
-                    outerRadius={106}
+                    innerRadius={internalPie.inner}
+                    outerRadius={internalPie.outer}
+                    cx="50%"
+                    cy="50%"
                     fill="#eef2f7"
                     stroke="none"
                     isAnimationActive={false}
@@ -1864,96 +1974,100 @@ export default function DashboardPage() {
                       data={internalProjectDistributionSegments}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={76}
-                      outerRadius={106}
+                      innerRadius={internalPie.inner}
+                      outerRadius={internalPie.outer}
+                      cx="50%"
+                      cy="50%"
                       paddingAngle={2}
                       cornerRadius={8}
                       stroke="#ffffff"
-                      strokeWidth={2}
+                      strokeWidth={internalPie.strokeWidth}
                     >
                       {internalProjectDistributionSegments.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
                   ) : null}
-                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize="14" fontWeight="600">
+                  <text x="50%" y="43%" textAnchor="middle" fill="#64748b" fontSize={internalPie.labelFont} fontWeight="600">
                     Distribusi
                   </text>
-                  <text x="50%" y="60%" textAnchor="middle" fill="#10214b" fontSize="36" fontWeight="700">
+                  <text x="50%" y="60%" textAnchor="middle" fill="#10214b" fontSize={internalPie.valueFont} fontWeight="700">
                     {internalProjectDistributionTotal > 0 ? internalProjectDistributionTotal : internalProjectTotalDisplay}
                   </text>
                   <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            </PieChartFrame>
+            <div className="mt-2 grid w-full max-w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-5">
               {internalProjectDistributionWithColor.map((status) => (
-                <div key={status.name} className="inline-flex items-center gap-2 text-[13px] font-semibold text-slate-600">
+                <div key={status.name} className="inline-flex min-w-0 items-center gap-2 text-[11px] font-semibold text-slate-600 sm:text-[13px]">
                   <span
-                    className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
+                    className="inline-flex h-3 w-3 shrink-0 rounded-[2px] border-2 sm:h-3.5 sm:w-3.5"
                     style={{ borderColor: status.color, backgroundColor: `${status.color}1f` }}
                   />
-                  <span>{status.name}</span>
+                  <span className="min-w-0 truncate">{status.name}</span>
                   <span className="text-slate-500">({status.value})</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div data-ui="card" className="rounded-2xl border p-4">
-            <h4 className="font-serif font-semibold text-primary-900">Tren Kinerja Mingguan</h4>
-            <p className="mb-3 text-sm font-medium text-slate-500">Perbandingan 8 minggu terakhir</p>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={weeklyTaskProgressChartData} margin={{ top: 6, right: 10, left: -12, bottom: 0 }}>
-                  <CartesianGrid stroke="#e2e8f0" vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#7a879c', fontSize: 12, fontWeight: 600 }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#7a879c', fontSize: 12, fontWeight: 600 }}
-                  />
-                  <Tooltip
-                    formatter={(value, name) => [
-                      Number(value ?? 0),
-                      name === 'tugas_selesai' ? 'Tugas Selesai' : 'Laporan Terkirim',
-                    ]}
-                    contentStyle={{
-                      borderRadius: '0.75rem',
-                      border: '1px solid #dce2ec',
-                      boxShadow: '0 12px 26px -18px rgba(15,23,42,0.5)',
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="tugas_selesai"
-                    name="Tugas Selesai"
-                    stroke={WEEKLY_TASK_CHART_COLOR}
-                    strokeWidth={3}
-                    fill={WEEKLY_TASK_AREA_FILL}
-                    fillOpacity={1}
-                    dot={{ r: 3, fill: WEEKLY_TASK_CHART_COLOR }}
-                    activeDot={{ r: 5 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="laporan_terkirim"
-                    name="Laporan Terkirim"
-                    stroke={WEEKLY_REPORT_CHART_COLOR}
-                    strokeWidth={2}
-                    dot={{ r: 3, fill: WEEKLY_REPORT_CHART_COLOR }}
-                    activeDot={{ r: 4 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+          <div data-ui="card" className="min-w-0 max-w-full overflow-hidden rounded-2xl border p-3.5 sm:p-4">
+            <h4 className="font-serif text-base font-semibold text-primary-900 sm:text-lg">Tren Kinerja Mingguan</h4>
+            <p className="mb-3 text-[13px] font-medium leading-6 text-slate-500 sm:text-sm">Perbandingan 8 minggu terakhir</p>
+            <div className="min-w-0 max-w-full overflow-hidden pb-2">
+              <ChartFrame className="h-56 w-full min-w-0 max-w-full sm:h-64">
+                {({ width, height }) => (
+                  <AreaChart width={width} height={height} data={weeklyTaskProgressChartData} margin={trendChartMargin}>
+                    <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      interval={isMobileChart ? 1 : 0}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: '#7a879c', fontSize: chartTickFont, fontWeight: 600 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      width={isMobileChart ? 28 : 40}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: '#7a879c', fontSize: chartTickFont, fontWeight: 600 }}
+                    />
+                    <Tooltip
+                      formatter={(value, name) => [
+                        Number(value ?? 0),
+                        name === 'tugas_selesai' ? 'Tugas Selesai' : 'Laporan Terkirim',
+                      ]}
+                      contentStyle={{
+                        borderRadius: '0.75rem',
+                        border: '1px solid #dce2ec',
+                        boxShadow: '0 12px 26px -18px rgba(15,23,42,0.5)',
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="tugas_selesai"
+                      name="Tugas Selesai"
+                      stroke={WEEKLY_TASK_CHART_COLOR}
+                      strokeWidth={3}
+                      fill={WEEKLY_TASK_AREA_FILL}
+                      fillOpacity={1}
+                      dot={{ r: 3, fill: WEEKLY_TASK_CHART_COLOR }}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="laporan_terkirim"
+                      name="Laporan Terkirim"
+                      stroke={WEEKLY_REPORT_CHART_COLOR}
+                      strokeWidth={2}
+                      dot={{ r: 3, fill: WEEKLY_REPORT_CHART_COLOR }}
+                      activeDot={{ r: 4 }}
+                    />
+                  </AreaChart>
+                )}
+              </ChartFrame>
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] font-semibold text-slate-600">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-600 sm:gap-x-5 sm:text-[13px]">
               <div className="inline-flex items-center gap-2">
                 <span
                   className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
@@ -1971,57 +2085,60 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div data-ui="card" className="rounded-2xl border p-4">
-            <h4 className="mb-3 font-serif font-semibold text-primary-900">Trend Progress Per Minggu</h4>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={internalPerformanceChartData} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
-                  <CartesianGrid stroke="#e2e8f0" vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#7a879c', fontSize: 12, fontWeight: 600 }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tick={false}
-                    allowDecimals={false}
-                  />
-                  <Tooltip
-                    formatter={(value, name) => [
-                      Number(value ?? 0),
-                      name === 'progress' ? 'Rata-rata Progress (%)' : 'Rata-rata Realisasi (%)',
-                    ]}
-                    contentStyle={{
-                      borderRadius: '0.75rem',
-                      border: '1px solid #dce2ec',
-                      boxShadow: '0 12px 26px -18px rgba(15,23,42,0.5)',
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="progress"
-                    name="Rata-rata Progress (%)"
-                    stroke={INTERNAL_PROGRESS_COLOR}
-                    strokeWidth={3}
-                    dot={{ r: 3, fill: INTERNAL_PROGRESS_COLOR }}
-                    activeDot={{ r: 5 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="realisasi"
-                    name="Rata-rata Realisasi (%)"
-                    stroke={INTERNAL_REALIZATION_COLOR}
-                    strokeWidth={3}
-                    dot={{ r: 3, fill: INTERNAL_REALIZATION_COLOR }}
-                    activeDot={{ r: 5 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+          <div data-ui="card" className="min-w-0 max-w-full overflow-hidden rounded-2xl border p-3.5 sm:p-4">
+            <h4 className="mb-3 font-serif text-base font-semibold text-primary-900 sm:text-lg">Trend Progress Per Minggu</h4>
+            <div className="min-w-0 max-w-full overflow-hidden pb-2">
+              <ChartFrame className="h-56 w-full min-w-0 max-w-full sm:h-64">
+                {({ width, height }) => (
+                  <LineChart width={width} height={height} data={internalPerformanceChartData} margin={trendChartMargin}>
+                    <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      interval={isMobileChart ? 1 : 0}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fill: '#7a879c', fontSize: chartTickFont, fontWeight: 600 }}
+                    />
+                    <YAxis
+                      tickLine={false}
+                      axisLine={false}
+                      tick={false}
+                      allowDecimals={false}
+                    />
+                    <Tooltip
+                      formatter={(value, name) => [
+                        Number(value ?? 0),
+                        name === 'progress' ? 'Rata-rata Progress (%)' : 'Rata-rata Realisasi (%)',
+                      ]}
+                      contentStyle={{
+                        borderRadius: '0.75rem',
+                        border: '1px solid #dce2ec',
+                        boxShadow: '0 12px 26px -18px rgba(15,23,42,0.5)',
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="progress"
+                      name="Rata-rata Progress (%)"
+                      stroke={INTERNAL_PROGRESS_COLOR}
+                      strokeWidth={3}
+                      dot={{ r: 3, fill: INTERNAL_PROGRESS_COLOR }}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="realisasi"
+                      name="Rata-rata Realisasi (%)"
+                      stroke={INTERNAL_REALIZATION_COLOR}
+                      strokeWidth={3}
+                      dot={{ r: 3, fill: INTERNAL_REALIZATION_COLOR }}
+                      activeDot={{ r: 5 }}
+                    />
+                  </LineChart>
+                )}
+              </ChartFrame>
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] font-semibold text-slate-600">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-600 sm:gap-x-5 sm:text-[13px]">
               <div className="inline-flex items-center gap-2">
                 <span
                   className="inline-flex h-3.5 w-3.5 rounded-[2px] border-2"
@@ -2041,9 +2158,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section data-ui="card" className="rounded-2xl border bg-white p-5" id="tabel-internal">
+      <section data-ui="card" className="min-w-0 max-w-full rounded-2xl border bg-white p-4 sm:p-5" id="tabel-internal">
         <SectionTitle title="Tabel Internal" description="Top proyek, deadline terdekat, dan task terbaru." />
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
           <DataTable
             title="Top Proyek Progress"
             rows={topProjects}
@@ -2104,16 +2221,16 @@ function CheckIcon({ className }) {
 
 function DataTable({ title, rows, columns }) {
   return (
-    <div data-ui="card" className="overflow-hidden rounded-2xl border">
-      <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-slate-700">
-        <h4 className="font-serif text-[20px] font-semibold leading-[1.3] text-slate-700">{title}</h4>
+    <div data-ui="card" className="min-w-0 max-w-full overflow-hidden rounded-2xl border">
+      <div className="border-b border-slate-200 bg-slate-50 px-3 py-3 text-slate-700 sm:px-4">
+        <h4 className="font-serif text-base font-semibold leading-[1.3] text-slate-700 sm:text-lg lg:text-[20px]">{title}</h4>
       </div>
       <div className="admin-table-wrap">
-        <table className="min-w-full text-left text-sm">
+        <table className="min-w-[420px] text-left text-sm sm:min-w-full">
           <thead>
             <tr>
               {columns.map((col) => (
-                <th key={col.key} className="px-4 py-2">
+                <th key={col.key} className="px-3 py-2 sm:px-4">
                   {col.label}
                 </th>
               ))}
@@ -2124,7 +2241,7 @@ function DataTable({ title, rows, columns }) {
               rows.map((row, index) => (
                 <tr key={index}>
                   {columns.map((col) => (
-                    <td key={col.key} className="px-4 py-2">
+                    <td key={col.key} className="px-3 py-2 sm:px-4">
                       {row[col.key] ?? '-'}
                     </td>
                   ))}
@@ -2132,7 +2249,7 @@ function DataTable({ title, rows, columns }) {
               ))
             ) : (
               <tr>
-                <td className="px-4 py-6 text-center text-slate-500" colSpan={columns.length}>
+                <td className="px-3 py-6 text-center text-slate-500 sm:px-4" colSpan={columns.length}>
                   Data belum tersedia.
                 </td>
               </tr>
