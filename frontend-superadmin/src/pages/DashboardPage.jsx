@@ -15,7 +15,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { fetchDashboardStatsFromBothBackends, formatDualBackendError } from '../api/client.js'
+import {
+  INTERNAL_BACKEND_ENABLED,
+  fetchDashboardStatsFromBothBackends,
+  formatDualBackendError,
+} from '../api/client.js'
 import StatCard from '../components/StatCard.jsx'
 
 const PIE_COLORS = ['#20b584', '#2c4f93', '#f1a30a', '#ef4444', '#7c3aed', '#0ea5e9']
@@ -1002,7 +1006,9 @@ export default function DashboardPage() {
         setError(
           formatDualBackendError(
             requestError,
-            'Gagal mengambil data dashboard dari backend marketing/internal.',
+            INTERNAL_BACKEND_ENABLED
+              ? 'Gagal mengambil data dashboard dari backend marketing/internal.'
+              : 'Gagal mengambil data dashboard dari backend marketing.',
           ),
         )
       } finally {
@@ -1298,8 +1304,24 @@ export default function DashboardPage() {
   }, [internalPerformanceTrend, internalWeeklyTrend])
 
   const topProjects = toArray(payload.internal.top_proyek_progress)
-  const upcomingDeadlines = toArray(payload.internal.upcoming_deadline)
-  const recentTasks = toArray(payload.internal.recent_tasks)
+   const upcomingDeadlines = useMemo(
+    () =>
+      toArray(payload.internal.upcoming_deadline).map((item) => ({
+        ...item,
+        nama_tugas:
+          item?.nama_tugas ?? item?.nama_proyek ?? item?.tugas ?? item?.judul ?? item?.task_name ?? '-',
+      })),
+    [payload.internal.upcoming_deadline],
+  )
+  const recentTasks = useMemo(
+    () =>
+      toArray(payload.internal.recent_tasks).map((item) => ({
+        ...item,
+        nama_tugas:
+          item?.nama_tugas ?? item?.judul ?? item?.tugas ?? item?.task_name ?? item?.nama_proyek ?? '-',
+      })),
+    [payload.internal.recent_tasks],
+  )
 
   if (loading) {
     return (
@@ -1691,7 +1713,14 @@ export default function DashboardPage() {
       </section>
 
       <section data-ui="card" className="rounded-2xl border bg-white p-5" id="statistik-internal">
-        <SectionTitle title="Statistik Internal" description="Ringkasan produktivitas tugas dan progres proyek dari Repo 2." />
+        <SectionTitle
+          title="Statistik Internal"
+          description={
+            INTERNAL_BACKEND_ENABLED
+              ? 'Ringkasan produktivitas tugas dan progres proyek dari backend internal.'
+              : 'Ringkasan produktivitas tugas dan progres proyek internal. Saat mode test single-backend aktif, bagian ini memakai fallback placeholder.'
+          }
+        />
         <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           <StatCard
             title="Total Tugas"

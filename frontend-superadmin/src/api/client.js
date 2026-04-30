@@ -1,12 +1,20 @@
 import axios from 'axios'
 
 const DEFAULT_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT_MS ?? 10000)
+const normalizeBaseUrl = (value, fallback) => String(value ?? fallback).trim().replace(/\/+$/, '')
 const INTERNAL_BACKEND_ENABLED =
   String(import.meta.env.VITE_ENABLE_INTERNAL_BACKEND ?? 'false').toLowerCase() === 'true'
-const MARKETING_API_BASE_URL =
-  import.meta.env.VITE_MARKETING_API_BASE_URL ?? 'http://127.0.0.1:8001/api'
-const INTERNAL_API_BASE_URL =
-  import.meta.env.VITE_INTERNAL_API_BASE_URL ?? 'http://127.0.0.1:8002/api'
+const MARKETING_API_BASE_URL = normalizeBaseUrl(
+  import.meta.env.VITE_MARKETING_API_BASE_URL,
+  'http://127.0.0.1:8001/api',
+)
+const INTERNAL_API_BASE_URL = normalizeBaseUrl(
+  import.meta.env.VITE_INTERNAL_API_BASE_URL,
+  MARKETING_API_BASE_URL,
+)
+const ACTIVE_BACKEND_LABEL = INTERNAL_BACKEND_ENABLED
+  ? 'backend marketing dan backend internal'
+  : 'backend marketing'
 
 const INTERNAL_DASHBOARD_STATS_PLACEHOLDER = {
   total_tugas: 0,
@@ -284,6 +292,16 @@ const buildCombinedStats = (marketing, internal) => {
   }
 }
 
+const shouldMirrorMarketingAsInternal = (marketingPayload) =>
+  isObject(marketingPayload) &&
+  [
+    'total_tugas',
+    'total_proyek',
+    'total_laporan_mingguan',
+    'tren_kinerja_mingguan',
+    'progress_tugas_mingguan',
+  ].some((key) => marketingPayload[key] !== undefined)
+
 const loginToBothBackends = async (payload) => {
   const responses = await runBothStrict(
     (client) => client.post('/auth/login', payload).then((response) => response.data),
@@ -347,9 +365,9 @@ const fetchUsersFromBothBackends = async () => {
 
 const fetchDashboardStatsFromBothBackends = async () => {
   let marketingRaw
+  let internalRaw = null
 
   try {
-    // Best practice: pakai base URL dari env lalu tambahkan relative path endpoint.
     const response = await marketingApi.get('/admin/dashboard/stats')
     marketingRaw = response.data
   } catch (error) {
@@ -359,8 +377,31 @@ const fetchDashboardStatsFromBothBackends = async () => {
     })
   }
 
+  if (INTERNAL_BACKEND_ENABLED) {
+    try {
+      const response = await internalApi.get('/admin/dashboard/stats')
+      internalRaw = response.data
+    } catch {
+      // Keep dashboard resilient when internal backend is temporarily unavailable.
+      internalRaw = null
+    }
+  }
+
   const marketing = normalizeDomainStatsPayload(marketingRaw, 'marketing')
-  const internal = { ...INTERNAL_DASHBOARD_STATS_PLACEHOLDER }
+  const internalFromApi = internalRaw
+    ? {
+        ...INTERNAL_DASHBOARD_STATS_PLACEHOLDER,
+        ...normalizeDomainStatsPayload(internalRaw, 'internal'),
+      }
+    : { ...INTERNAL_DASHBOARD_STATS_PLACEHOLDER }
+
+  const internal =
+    !INTERNAL_BACKEND_ENABLED && shouldMirrorMarketingAsInternal(marketing)
+      ? {
+          ...INTERNAL_DASHBOARD_STATS_PLACEHOLDER,
+          ...marketing,
+        }
+      : internalFromApi
 
   return {
     marketing,
@@ -422,8 +463,39 @@ const formatDualBackendError = (error, fallbackMessage) => {
   return detailParts.join(' | ')
 }
 
+const getBackendModeLabel = () => (INTERNAL_BACKEND_ENABLED ? 'dual-backend' : 'single-backend')
+
+const getTimeoutErrorMessage = () =>
+  `Timeout ke ${ACTIVE_BACKEND_LABEL}. Pastikan URL pada file .env aktif dan bisa diakses.`
+
+const getLoginErrorMessage = () =>
+  `Login gagal. Pastikan ${ACTIVE_BACKEND_LABEL} bisa diakses.`
+
+const getProfileUpdateSuccessMessage = () =>
+  INTERNAL_BACKEND_ENABLED
+    ? 'Profil berhasil diperbarui di backend marketing dan internal.'
+    : 'Profil berhasil diperbarui di backend marketing.'
+
+const getProfileUpdateErrorMessage = () =>
+  INTERNAL_BACKEND_ENABLED
+    ? 'Gagal menyimpan profil di backend marketing/internal. Silakan coba lagi.'
+    : 'Gagal menyimpan profil di backend marketing. Silakan coba lagi.'
+
+const getPasswordUpdateSuccessMessage = () =>
+  INTERNAL_BACKEND_ENABLED
+    ? 'Password berhasil diperbarui di dua backend.'
+    : 'Password berhasil diperbarui di backend marketing.'
+
+const getPasswordUpdateErrorMessage = () =>
+  INTERNAL_BACKEND_ENABLED
+    ? 'Gagal memperbarui password di backend marketing/internal. Periksa data lalu coba lagi.'
+    : 'Gagal memperbarui password di backend marketing. Periksa data lalu coba lagi.'
+
 export {
+  MARKETING_API_BASE_URL,
+  INTERNAL_API_BASE_URL,
   INTERNAL_BACKEND_ENABLED,
+  ACTIVE_BACKEND_LABEL,
   TOKEN_KEYS,
   LEGACY_TOKEN_KEY,
   api,
@@ -442,4 +514,11 @@ export {
   updatePasswordOnBothBackends,
   extractErrorMessage,
   formatDualBackendError,
+  getBackendModeLabel,
+  getTimeoutErrorMessage,
+  getLoginErrorMessage,
+  getProfileUpdateSuccessMessage,
+  getProfileUpdateErrorMessage,
+  getPasswordUpdateSuccessMessage,
+  getPasswordUpdateErrorMessage,
 }

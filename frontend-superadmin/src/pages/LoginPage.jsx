@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { formatDualBackendError } from '../api/client.js'
+import { formatDualBackendError, getLoginErrorMessage, getTimeoutErrorMessage } from '../api/client.js'
 import { useAuth } from '../hooks/useAuth.js'
 
 export default function LoginPage() {
@@ -31,14 +31,9 @@ export default function LoginPage() {
       navigate('/dashboard', { replace: true })
     } catch (requestError) {
       if (!requestError.response && requestError.code === 'ECONNABORTED') {
-        setError('Timeout ke backend. Pastikan URL backend marketing dan internal pada .env aktif.')
+        setError(getTimeoutErrorMessage())
       } else {
-        setError(
-          formatDualBackendError(
-            requestError,
-            'Login gagal. Pastikan backend marketing dan backend internal bisa diakses.',
-          ),
-        )
+        setError(formatDualBackendError(requestError, getLoginErrorMessage()))
       }
     } finally {
       setLoading(false)

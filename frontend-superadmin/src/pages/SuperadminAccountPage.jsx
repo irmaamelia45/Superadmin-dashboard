@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
   formatDualBackendError,
+  getPasswordUpdateErrorMessage,
+  getPasswordUpdateSuccessMessage,
+  getProfileUpdateErrorMessage,
+  getProfileUpdateSuccessMessage,
   updatePasswordOnBothBackends,
   updateProfileOnBothBackends,
 } from '../api/client.js'
@@ -54,16 +58,13 @@ export default function SuperadminAccountPage() {
         type: 'success',
         text: pickResponseMessage(
           { message: data.messages.marketing ?? data.messages.internal },
-          'Profil berhasil diperbarui di backend marketing dan internal.',
+          getProfileUpdateSuccessMessage(),
         ),
       })
     } catch (requestError) {
       setProfileMessage({
         type: 'error',
-        text: formatDualBackendError(
-          requestError,
-          'Gagal menyimpan profil di backend marketing/internal. Silakan coba lagi.',
-        ),
+        text: formatDualBackendError(requestError, getProfileUpdateErrorMessage()),
       })
     } finally {
       setProfileLoading(false)
@@ -81,7 +82,7 @@ export default function SuperadminAccountPage() {
         type: 'success',
         text: pickResponseMessage(
           data.marketing,
-          pickResponseMessage(data.internal, 'Password berhasil diperbarui di dua backend.'),
+          pickResponseMessage(data.internal, getPasswordUpdateSuccessMessage()),
         ),
       })
       setPasswordForm({
@@ -92,10 +93,7 @@ export default function SuperadminAccountPage() {
     } catch (requestError) {
       setPasswordMessage({
         type: 'error',
-        text: formatDualBackendError(
-          requestError,
-          'Gagal memperbarui password di backend marketing/internal. Periksa data lalu coba lagi.',
-        ),
+        text: formatDualBackendError(requestError, getPasswordUpdateErrorMessage()),
       })
     } finally {
       setPasswordLoading(false)
