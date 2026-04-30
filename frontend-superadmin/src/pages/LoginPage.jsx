@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import AuthSplitLayout from '../components/auth/AuthSplitLayout';
-import { apiJson } from '../lib/api';
-import { clearAuth, saveAuth } from '../lib/auth';
+import {
+    formatDualBackendError,
+    getLoginErrorMessage,
+    getTimeoutErrorMessage,
+} from '../api/client.js';
+import { useAuth } from '../hooks/useAuth.js';
 
 export default function Login() {
     const navigate = useNavigate();
@@ -14,6 +18,7 @@ export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const { clearSession, login } = useAuth();
     const successMessage = location.state?.message || (searchParams.get('reset') === 'success'
         ? 'Password berhasil diperbarui. Silakan login menggunakan password baru Anda.'
         : '');
@@ -21,8 +26,6 @@ export default function Login() {
     const passwordInputRef = useRef(null);
 
     useEffect(() => {
-        clearAuth();
-
         // Pastikan form login selalu mulai dari kondisi kosong dan tidak memakai nilai default apa pun.
         const clearCredentials = () => {
             setEmail('');
@@ -43,33 +46,20 @@ export default function Login() {
         setError('');
 
         try {
-            const data = await apiJson('/auth/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    email,
-                    password,
-                    device_name: 'web',
-                }),
-                defaultErrorMessage: 'Login gagal.',
+            await login({
+                email,
+                password,
+                device_name: 'web',
             });
 
-            saveAuth({
-                token: data.token,
-                user: data.user,
-            });
-
-            if (data?.user?.role === 'admin' || data?.user?.role === 'superadmin') {
-                navigate('/admin');
-            } else {
-                const redirectTo = location.state?.from?.pathname || '/akun';
-                navigate(redirectTo);
-            }
+            navigate('/dashboard', { replace: true });
         } catch (err) {
-            clearAuth();
-            setError(err.message || 'Login gagal.');
+            clearSession();
+            if (!err.response && err.code === 'ECONNABORTED') {
+                setError(getTimeoutErrorMessage());
+            } else {
+                setError(formatDualBackendError(err, getLoginErrorMessage()));
+            }
         } finally {
             setIsLoading(false);
         }
@@ -78,10 +68,10 @@ export default function Login() {
     return (
         <AuthSplitLayout
             title="Masuk ke akun Anda"
-            description="Kelola semua aspek portal superadmin dengan akses penuh. Masukkan email dan password Anda untuk mengakses dashboard superadmin."
-            panelDescription="Kontrol penuh sistem Zavira Mecca Property. Kelola data master, monitor aktivitas, analisis laporan dan penjualan dengan mudah."
+            description="Kelola semua aspek dengan akses penuh. Masukkan email dan password Anda untuk mengakses dashboard superadmin."
+            panelDescription="Kontrol penuh sistem Zavira Mecca Property dengan mudah."
         >
-            <form onSubmit={handleLogin} className="space-y-5" autoComplete="off">
+            <form onSubmit={handleLogin} className="space-y-[18px]" autoComplete="off">
                 <input type="text" name="fake_username" autoComplete="username" className="hidden" tabIndex={-1} aria-hidden="true" />
                 <input type="password" name="fake_password" autoComplete="new-password" className="hidden" tabIndex={-1} aria-hidden="true" />
 
@@ -110,26 +100,26 @@ export default function Login() {
                 />
 
                 {successMessage && (
-                    <div className="rounded-xl border px-4 py-3 text-sm mb-4" style={{ backgroundColor: '#f0fdf4', borderColor: '#22c55e', color: '#15803d' }}>
+                    <div className="rounded-[14px] border px-4 py-3 text-sm font-medium" style={{ backgroundColor: '#f0fdf4', borderColor: '#22c55e', color: '#15803d' }}>
                         {successMessage}
                     </div>
                 )}
                 {error && (
-                    <div className="rounded-xl border px-4 py-3 text-sm mb-4" style={{ backgroundColor: '#fef2f2', borderColor: '#ef4444', color: '#991b1b' }}>
+                    <div className="rounded-[14px] border px-4 py-3 text-sm font-medium" style={{ backgroundColor: '#fef2f2', borderColor: '#ef4444', color: '#991b1b' }}>
                         {error}
                     </div>
                 )}
 
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <label className="flex items-center gap-3" style={{ color: '#667cac' }}>
+                <div className="flex items-center justify-between gap-4 text-[13px] sm:text-sm">
+                    <label className="flex items-center gap-3 font-normal text-[#52617a]">
                         <input
                             type="checkbox"
-                            className="h-5 w-5 rounded"
-                            style={{ borderColor: '#d9deea', accentColor: '#243a66' }}
+                            className="h-5 w-5 rounded-[4px]"
+                            style={{ borderColor: '#8a93a3', accentColor: '#2f497f' }}
                         />
                         <span>Ingat saya</span>
                     </label>
-                    <a href="/auth/forgot-password" className="font-medium transition" style={{ color: '#667cac' }}>
+                    <a href="/auth/forgot-password" className="shrink-0 font-semibold text-[#2f497f] transition hover:text-[#172653]">
                         Lupa Password?
                     </a>
                 </div>
@@ -140,6 +130,7 @@ export default function Login() {
                 >
                     Masuk
                 </Button>
+
             </form>
         </AuthSplitLayout>
     );

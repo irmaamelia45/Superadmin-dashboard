@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import logoPt from '../assets/logo_pt.png'
 import { useAuth } from '../hooks/useAuth.js'
 
 const navSections = [
@@ -119,7 +120,7 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#f7f5f0] to-[#f3f2ee] text-primary-900">
+    <div className="min-h-screen overflow-x-hidden bg-gradient-to-b from-[#f7f5f0] to-[#f3f2ee] text-primary-900">
       <button
         type="button"
         aria-label="Tutup sidebar"
@@ -130,7 +131,7 @@ export default function AppLayout() {
       />
 
       <aside
-        className={`fixed bottom-0 left-0 top-[70px] z-40 flex w-[272px] flex-col border-r border-[#d9dce3] bg-[#fdfbf6] shadow-[0_0_26px_-20px_rgba(15,23,42,0.55)] transition-transform lg:translate-x-0 ${
+        className={`fixed bottom-0 left-0 top-[48px] z-40 flex w-[min(272px,calc(100vw-24px))] flex-col border-r border-[#d9dce3] bg-[#fdfbf6] shadow-[0_0_26px_-20px_rgba(15,23,42,0.55)] transition-transform sm:top-[70px] lg:w-[272px] lg:translate-x-0 ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -187,7 +188,7 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      <div className="min-h-screen lg:pl-[272px]">
+      <div className="min-h-screen min-w-0 overflow-x-hidden lg:pl-[272px]">
         <header
           className={`fixed inset-x-0 top-0 z-20 border-b transition-all duration-300 ${
             isScrolled
@@ -195,19 +196,19 @@ export default function AppLayout() {
               : 'border-[#e0e2e8] bg-[#fdfbf6]/90 backdrop-blur-md'
           }`}
         >
-          <div className="px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-3">
+          <div className="px-2 py-2 sm:px-6 sm:py-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsSidebarOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#d6dae3] bg-white text-slate-600 lg:hidden"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent bg-transparent text-slate-600 sm:h-9 sm:w-9 sm:rounded-lg sm:border-[#d6dae3] sm:bg-white lg:hidden"
                 aria-label="Buka sidebar"
               >
-                <MenuIcon className="h-4 w-4" />
+                <MenuIcon className="h-5 w-5 sm:h-4 sm:w-4" />
               </button>
 
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#eadfcb] bg-[#fffaf0]">
+              <div className="flex min-w-0 shrink-0 items-center gap-2">
+                <div className="flex h-9 shrink-0 items-center justify-center sm:h-8 sm:w-8 sm:rounded-md sm:border sm:border-[#eadfcb] sm:bg-[#fffaf0]">
                   <LogoMark />
                 </div>
                 <p className="hidden max-w-[260px] truncate text-base font-semibold text-[#8a6b38] sm:block">
@@ -215,7 +216,7 @@ export default function AppLayout() {
                 </p>
               </div>
 
-              <form className="ml-auto w-full max-w-[420px]" onSubmit={handleSearch}>
+              <form className="hidden min-w-0 flex-1 sm:ml-auto sm:block sm:w-full sm:max-w-[420px]" onSubmit={handleSearch}>
                 <div className="relative">
                   <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -225,14 +226,14 @@ export default function AppLayout() {
                       setSearchTerm(event.target.value)
                       setSearchMessage('')
                     }}
-                    placeholder="Cari section atau halaman..."
-                    className="h-10 w-full rounded-xl border border-[#d7dce5] bg-white py-2 pl-9 pr-4 text-sm text-slate-700 outline-none transition focus:border-primary-300 focus:ring-2 focus:ring-primary-100"
+                    placeholder="Cari section..."
+                    className="h-10 w-full min-w-0 rounded-xl border border-[#d7dce5] bg-white py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-primary-300 focus:ring-2 focus:ring-primary-100 sm:pr-4"
                   />
                 </div>
                 {searchMessage ? <p className="mt-1 text-xs text-rose-600">{searchMessage}</p> : null}
               </form>
 
-              <div className="flex items-center gap-2">
+              <div className="hidden shrink-0 items-center gap-2 sm:flex">
                 <span className="hidden h-9 items-center rounded-full border border-[#eadfcb] bg-[#fff8ec] px-3 text-[11px] font-semibold tracking-wide text-[#8a6b38] sm:inline-flex">
                   SUPERADMIN
                 </span>
@@ -240,7 +241,7 @@ export default function AppLayout() {
                 <NavLink
                   to="/account"
                   className={({ isActive }) =>
-                    `flex h-9 items-center gap-2 rounded-xl border px-3 transition ${
+                    `flex h-9 w-9 items-center justify-center gap-2 rounded-xl border px-0 transition sm:w-auto sm:justify-start sm:px-3 ${
                       isActive
                         ? 'border-[#cfb894] bg-[#fff7e8]'
                         : 'border-[#d7dce5] bg-white hover:bg-slate-50'
@@ -248,7 +249,7 @@ export default function AppLayout() {
                   }
                 >
                   <UserIcon className="h-4 w-4 text-[#8a6b38]" />
-                  <span className="max-w-[130px] truncate text-sm font-semibold text-[#6f552d]">
+                  <span className="hidden max-w-[130px] truncate text-sm font-semibold text-[#6f552d] sm:inline">
                     {user?.name || 'Superadmin'}
                   </span>
                 </NavLink>
@@ -257,7 +258,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main className="px-4 pb-6 pt-[84px] sm:px-6 lg:px-8">
+        <main className="min-w-0 overflow-x-hidden px-3 pb-6 pt-[60px] min-[380px]:px-4 sm:px-6 sm:pt-[84px] lg:px-8">
           <Outlet />
         </main>
       </div>
@@ -267,9 +268,7 @@ export default function AppLayout() {
 
 function LogoMark() {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#c8a460]" fill="currentColor">
-      <path d="M3 20h18v1.8H3V20zm1-2V9.5l4-2.9V18H4zm5 0V6l4-3 4 3v12h-2.2V8.8L13 7.5l-1.8 1.3V18H9zm9 0V10.6l3 2.2V18h-3z" />
-    </svg>
+    <img src={logoPt} alt="Zavira Mecca Property" className="h-8 w-auto object-contain sm:h-6 sm:w-6" />
   )
 }
 
